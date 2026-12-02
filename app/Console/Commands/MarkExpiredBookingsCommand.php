@@ -24,7 +24,7 @@ class MarkExpiredBookingsCommand extends Command
             DB::transaction(function () use ($booking) {
                 if ($booking->status === BookingStatusConstant::HOLD) {
                     $booking->update([
-                        'status' => BookingStatusConstant::EXPIRED
+                        'status' => BookingStatusConstant::EXPIRED,
                     ]);
                     $booking->event->increment('remaining_seats', $booking->seats_count);
                 }

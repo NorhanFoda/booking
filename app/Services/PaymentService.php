@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 class PaymentService
 {
     use BookingTrait;
+
     public function createPayment(int|string $bookingId, ?array $data = []): Payment
     {
         $booking = Auth::user()->bookings()->findOrFail($bookingId);
@@ -24,6 +25,7 @@ class PaymentService
         $data = $this->preparePayment($booking, $data);
         $payment = Payment::create($data);
         $payment->history()->create($this->preparePaymentHistory($payment));
+
         return $payment;
     }
 
@@ -35,7 +37,7 @@ class PaymentService
             'seats_count' => $booking->seats_count,
             'seat_price' => $booking->seat_price,
             'total_amount' => $booking->total_amount,
-            'payment_url' => config('payment.test_payment.url') . '&booking=' . $booking->id . '&amount=' . $booking->total_amount,
+            'payment_url' => config('payment.test_payment.url').'&booking='.$booking->id.'&amount='.$booking->total_amount,
             'date' => now(),
         ]);
     }
@@ -61,16 +63,17 @@ class PaymentService
     public function updatePayment(array $data): Payment
     {
         $payment = Payment::where('transaction_id', $data['transaction_id'])?->first();
-        if (!$payment) {
-            throw new PaymentNotFoundException();
+        if (! $payment) {
+            throw new PaymentNotFoundException;
         }
         $paymentStatus = $this->getPaymentStatus($data['status']);
         $payment->history()->create([
             'status' => $paymentStatus,
             'date' => now(),
-            'payload' => $data
+            'payload' => $data,
         ]);
         $payment->update(['status' => $paymentStatus]);
+
         return $payment->refresh();
     }
 
@@ -78,9 +81,10 @@ class PaymentService
     {
         $booking = $payment->booking;
         $data = $this->preparePayment($booking);
-        $data['payment_url'] = config('payment.test_payment.url') . '/refund&booking=' . $booking->id . '&amount=' . $booking->total_amount;
+        $data['payment_url'] = config('payment.test_payment.url').'/refund&booking='.$booking->id.'&amount='.$booking->total_amount;
         $newPayment = Payment::create($data);
         $payment->history()->create($this->preparePaymentHistory($newPayment));
+
         return $newPayment;
 
     }

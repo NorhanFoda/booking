@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Constants\PaymentStatusConstant;
+use Database\Factories\PaymentHistoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PaymentHistory extends Model
 {
-    /** @use HasFactory<\Database\Factories\PaymentHistoryFactory> */
+    /** @use HasFactory<PaymentHistoryFactory> */
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
@@ -25,7 +26,7 @@ class PaymentHistory extends Model
         return [
             'date' => 'datetime',
             'status' => PaymentStatusConstant::class,
-            'payload' => 'array'
+            'payload' => 'array',
         ];
     }
 

@@ -17,6 +17,7 @@ class BookingService
     public function __construct(
         private PaymentService $paymentService
     ) {}
+
     public function createBooking(Event $event, array $data = []): Booking
     {
         $existingBooking = Auth::user()->bookings()
@@ -26,15 +27,17 @@ class BookingService
         if ($existingBooking) {
             return $existingBooking;
         }
+
         return Auth::user()->bookings()->create($this->prepareBooking($event, $data));
     }
+
     public function prepareBooking(Event $event, array $data = []): array
     {
         return array_merge($data, [
             'event_id' => $event->id,
             'seat_price' => $event->price,
             'total_amount' => (int) $data['seats_count'] * $event->price,
-            'expires_at' => now()->addMinutes(10)
+            'expires_at' => now()->addMinutes(10),
         ]);
     }
 
@@ -57,7 +60,7 @@ class BookingService
         /**
          * 1- success:
          * - booking holding -> continue happy scenario
-         * - booking expired and seats released -> refund + notification to admin 
+         * - booking expired and seats released -> refund + notification to admin
          * 2- failed:
          * - booking holding -> pay again
          * - booking expired -> new booking
@@ -69,6 +72,7 @@ class BookingService
     private function confirmBooking(Booking $booking): Booking
     {
         $booking->update(['status' => BookingStatusConstant::CONFIRMED]);
+
         return $booking->refresh();
     }
 
@@ -81,11 +85,13 @@ class BookingService
             $newBooking->status = BookingStatusConstant::CONFIRMED;
             $newBooking->save();
             $event->decrement('remaining_seats', $booking->seats_count);
+
             return $newBooking;
         }
 
         $this->paymentService->refund($payment);
         $booking->update(['status' => BookingStatusConstant::REFUNDED]);
+
         return $booking->refresh();
     }
 }

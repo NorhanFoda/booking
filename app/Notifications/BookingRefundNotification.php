@@ -44,6 +44,7 @@ class BookingRefundNotification extends Notification implements ShouldQueue
         if (isset($content['body'])) {
             $message->line($content['body']);
         }
+
         return $message;
     }
 

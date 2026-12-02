@@ -26,7 +26,7 @@ class RegisterRequest extends FormRequest
         return [
             'name' => 'required|string|max:100',
             'email' => 'required|email|unique:users,email',
-            'password' => ['required', 'confirmed', Password::min(15)->symbols()->numbers()->uncompromised()]
+            'password' => ['required', 'confirmed', Password::min(15)->symbols()->numbers()->uncompromised()],
         ];
     }
 }

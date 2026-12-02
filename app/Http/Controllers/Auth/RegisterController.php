@@ -20,12 +20,14 @@ class RegisterController extends BaseApiController
             $user = DB::transaction(function () use ($request) {
                 $user = User::create($request->validated());
                 Auth::login($user);
+
                 return $user;
             });
+
             return $this->success(
                 data: [
                     'user' => $user,
-                    'token' => $user->createToken('auth-token')->plainTextToken
+                    'token' => $user->createToken('auth-token')->plainTextToken,
                 ]
             );
         } catch (RegisterationException $e) {

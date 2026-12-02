@@ -2,6 +2,6 @@
 
 return [
     'test_payment' => [
-        'url' => env('PAYMENT_GATEWAY_URL')
-    ]
+        'url' => env('PAYMENT_GATEWAY_URL'),
+    ],
 ];

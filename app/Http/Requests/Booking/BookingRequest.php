@@ -24,7 +24,7 @@ class BookingRequest extends FormRequest
     {
         return [
             'event_id' => 'required|exists:events,id',
-            'seats_count' => 'required|integer|min:1'
+            'seats_count' => 'required|integer|min:1',
         ];
     }
 }

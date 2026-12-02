@@ -23,7 +23,7 @@ class EventFactory extends Factory
             'remaining_seats' => fake()->numberBetween(1, 10000),
             'start_date' => $startDate = fake()->date(),
             'end_date' => fake()->dateTimeBetween($startDate, "$startDate +2 days")->format('Y-m-d'),
-            'price' => fake()->randomFloat(2, 10, 500)
+            'price' => fake()->randomFloat(2, 10, 500),
         ];
     }
 }

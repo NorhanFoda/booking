@@ -20,6 +20,7 @@ class PaymentHistoryFactory extends Factory
     public function definition(): array
     {
         $payment = Payment::inRandomOrder()->first();
+
         return [
             'payment_id' => $payment->id,
             'status' => fake()->randomElement(BookingStatusConstant::cases()),
@@ -31,7 +32,7 @@ class PaymentHistoryFactory extends Factory
                 'amount' => $payment->total_amount,
                 'currency' => 'EGP',
                 'created_at' => now()->toISOString(),
-            ]
+            ],
         ];
     }
 }

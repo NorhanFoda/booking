@@ -17,7 +17,7 @@ trait BaseApiResponse
             'status' => $status,
             'code' => $code,
             'message' => $message,
-            'data' => $data
+            'data' => $data,
         ], $code);
     }
 
@@ -31,7 +31,7 @@ trait BaseApiResponse
             'status' => $status,
             'code' => $code,
             'message' => $message,
-            'data' => $data
+            'data' => $data,
         ], $code);
     }
 }

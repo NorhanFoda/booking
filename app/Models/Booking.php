@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Constants\BookingStatusConstant;
+use Database\Factories\BookingFactory;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Booking extends Model
 {
-    /** @use HasFactory<\Database\Factories\BookingFactory> */
+    /** @use HasFactory<BookingFactory> */
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
@@ -22,14 +23,14 @@ class Booking extends Model
         'seat_price',
         'total_amount',
         'status',
-        'expires_at'
+        'expires_at',
     ];
 
     protected function casts(): array
     {
         return [
             'status' => BookingStatusConstant::class,
-            'expires_at' => 'datetime'
+            'expires_at' => 'datetime',
         ];
     }
 
