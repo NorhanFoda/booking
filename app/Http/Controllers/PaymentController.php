@@ -24,19 +24,18 @@ class PaymentController extends BaseApiController
      */
     public function pay(PaymentRequest $request)
     {
-        $data = $request->validated();
-        $url = '';
         try {
-            DB::transaction(function () use ($data, &$url) {
+            $data = $request->validated();
+            $url = DB::transaction(function () use ($data) {
                 $payment = $this->paymentService->createPayment($data['booking_id']);
-                $url = $payment->payment_url;
+                return $payment->payment_url;
             });
 
             return $this->success(message: 'Click this URL to pay now', data: ['url' => $url]);
         } catch (
-            PaymentCreationFailedException|
-            ExpiredBookingException|
-            ConfirmedBookingException|
+            PaymentCreationFailedException |
+            ExpiredBookingException |
+            ConfirmedBookingException |
             CancelledBookingException $e
         ) {
             return $this->error(message: $e->getMessage());
@@ -45,19 +44,17 @@ class PaymentController extends BaseApiController
 
     public function confirmPayment()
     {
-        $data = request()->all();
         try {
+            $data = request()->all();
             $booking = DB::transaction(function () use ($data) {
                 $payment = $this->paymentService->updatePayment($data);
                 $booking = $this->bookingService->updateBooking($payment);
-
                 return $booking;
             });
 
-            return $this->success(message: 'Booking Confirmed successfully', data: ['booking' => $booking]);
+            return $this->success(message: $booking->status->getMessage(), data: ['booking' => $booking]);
         } catch (Exception $e) {
             return $this->error(message: $e->getMessage());
         }
-
     }
 }

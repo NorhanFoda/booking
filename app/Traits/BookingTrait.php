@@ -6,7 +6,6 @@ use App\Constants\BookingStatusConstant;
 use App\Exceptions\CancelledBookingException;
 use App\Exceptions\ConfirmedBookingException;
 use App\Exceptions\ExpiredBookingException;
-use App\Exceptions\HoldingBookingException;
 use App\Models\Booking;
 
 trait BookingTrait
@@ -24,14 +23,9 @@ trait BookingTrait
         }
     }
 
-    private function checkBookingStatus(Booking $booking)
+    private function checkBookingConfirmedOrCancelled(Booking $booking)
     {
-        if ($booking->status === BookingStatusConstant::CONFIRMED) {
-            throw new ConfirmedBookingException;
-        }
-
-        if ($booking->status === BookingStatusConstant::HOLD) {
-            throw new HoldingBookingException;
-        }
+        return $booking->status === BookingStatusConstant::CONFIRMED ||
+            $booking->status === BookingStatusConstant::CANCELLED;
     }
 }

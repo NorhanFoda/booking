@@ -8,4 +8,5 @@ enum PaymentStatusConstant: string
     case CONFIRMED = 'confirmed';
     case CANCELLED = 'cancelled';
     case FAILED = 'failed';
+    case REFUNDED = 'refunded';
 }

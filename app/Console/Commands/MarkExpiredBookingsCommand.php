@@ -22,6 +22,7 @@ class MarkExpiredBookingsCommand extends Command
             ->where('expires_at', '<', now())->get();
         foreach ($expiredBooking as $booking) {
             DB::transaction(function () use ($booking) {
+                $booking = Booking::lockForUpdate()->find($booking->id);
                 if ($booking->status === BookingStatusConstant::HOLD) {
                     $booking->update([
                         'status' => BookingStatusConstant::EXPIRED,

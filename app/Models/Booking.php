@@ -56,12 +56,12 @@ class Booking extends Model
 
     public function getIsHoldAttribute(): bool
     {
-        return $this->expires_at->isFuture() || $this->status === BookingStatusConstant::HOLD;
+        return $this->status === BookingStatusConstant::HOLD;
     }
 
     public function getIsExpiredAttribute(): bool
     {
-        return $this->expires_at->isPast() || $this->status === BookingStatusConstant::EXPIRED;
+        return $this->status === BookingStatusConstant::EXPIRED;
     }
 
     public function getIsConfirmedAttribute(): bool

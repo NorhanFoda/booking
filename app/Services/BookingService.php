@@ -9,13 +9,15 @@ use App\Models\Event;
 use App\Models\Payment;
 use App\Traits\BookingTrait;
 use Illuminate\Support\Facades\Auth;
+use App\Services\Notification\NotificationService;
 
 class BookingService
 {
     use BookingTrait;
 
     public function __construct(
-        private PaymentService $paymentService
+        private PaymentService $paymentService,
+        private NotificationService $notificationService
     ) {}
 
     public function createBooking(Event $event, array $data = []): Booking
@@ -28,7 +30,9 @@ class BookingService
             return $existingBooking;
         }
 
-        return Auth::user()->bookings()->create($this->prepareBooking($event, $data));
+        $booking = Auth::user()->bookings()->create($this->prepareBooking($event, $data));
+        $event->update(['remaining_seats' => $event->remaining_seats - $booking->seats_count]);
+        return $booking->refresh();
     }
 
     public function prepareBooking(Event $event, array $data = []): array
@@ -43,16 +47,20 @@ class BookingService
 
     public function updateBooking(Payment $payment): Booking
     {
-        $payment->load('booking.event');
-        $booking = $payment->booking;
+        $booking = Booking::lockForUpdate()->find($payment->booking_id);
+        if ($booking->status === BookingStatusConstant::CONFIRMED) {
+            return $booking->refresh();
+        }
+        if ($booking->status === BookingStatusConstant::CANCELLED) {
+            $this->refund($booking, $payment);
+            return $booking->refresh();
+        }
         if ($payment->status === PaymentStatusConstant::CONFIRMED) {
             if ($booking->is_hold) {
                 $booking = $this->confirmBooking($booking);
             } elseif ($booking->is_expired) {
                 $booking = $this->createNewBookingOrRefund($booking, $payment);
             }
-
-            // TODO:: check for booking status at the end to return the proper message to user
         }
 
         return $booking->refresh();
@@ -78,20 +86,31 @@ class BookingService
 
     private function createNewBookingOrRefund(Booking $booking, Payment $payment): Booking
     {
-        $event = $booking->event;
+        $event = Event::lockForUpdate()->find($booking->event_id);
         if ($event->haveEnoughSeats($booking->seats_count)) {
             $newBooking = $booking->replicate();
-            $newBooking->expires_at = now()->addMinutes(10);
+            $newBooking->expires_at = now();
             $newBooking->status = BookingStatusConstant::CONFIRMED;
             $newBooking->save();
             $event->decrement('remaining_seats', $booking->seats_count);
+            $payment->update(['booking_id' => $newBooking->id]);
 
             return $newBooking;
         }
 
-        $this->paymentService->refund($payment);
-        $booking->update(['status' => BookingStatusConstant::REFUNDED]);
+        $this->refund($booking, $payment, true);
 
         return $booking->refresh();
+    }
+
+    private function refund(Booking $booking, Payment $payment, bool $refundBooking = false): void
+    {
+        if ($payment->status !== PaymentStatusConstant::REFUNDED) {
+            $this->paymentService->refund($payment);
+            if ($refundBooking) {
+                $booking->update(['status' => BookingStatusConstant::REFUNDED]);
+            }
+            $this->notificationService->notifyAdminAboutBookingRefund($booking);
+        }
     }
 }

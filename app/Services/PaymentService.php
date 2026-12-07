@@ -17,6 +17,7 @@ class PaymentService
     public function createPayment(int|string $bookingId, ?array $data = []): Payment
     {
         $booking = Auth::user()->bookings()->findOrFail($bookingId);
+        $booking->load('payments');
         $this->checkBookingStatusForPayment($booking);
         $existingPayment = $booking->payments()->where('status', PaymentStatusConstant::PENDING)->first();
         if ($existingPayment) {
@@ -37,7 +38,7 @@ class PaymentService
             'seats_count' => $booking->seats_count,
             'seat_price' => $booking->seat_price,
             'total_amount' => $booking->total_amount,
-            'payment_url' => config('payment.test_payment.url').'&booking='.$booking->id.'&amount='.$booking->total_amount,
+            'payment_url' => config('payment.test_payment.url') . '&booking=' . $booking->id . '&amount=' . $booking->total_amount,
             'date' => now(),
         ]);
     }
@@ -46,7 +47,7 @@ class PaymentService
     {
         return [
             'payment_id' => $payment->id,
-            'status' => 'pending',
+            'status' => PaymentStatusConstant::PENDING,
             'date' => now(),
         ];
     }
@@ -62,11 +63,14 @@ class PaymentService
 
     public function updatePayment(array $data): Payment
     {
-        $payment = Payment::where('transaction_id', $data['transaction_id'])?->first();
+        $payment = Payment::lockForUpdate()->where('transaction_id', $data['transaction_id'])?->first();
         if (! $payment) {
             throw new PaymentNotFoundException;
         }
         $paymentStatus = $this->getPaymentStatus($data['status']);
+        if ($payment->status === $paymentStatus || $payment->status === PaymentStatusConstant::REFUNDED) {
+            return $payment->refresh();
+        }
         $payment->history()->create([
             'status' => $paymentStatus,
             'date' => now(),
@@ -79,13 +83,11 @@ class PaymentService
 
     public function refund(Payment $payment): Payment
     {
-        $booking = $payment->booking;
-        $data = $this->preparePayment($booking);
-        $data['payment_url'] = config('payment.test_payment.url').'/refund&booking='.$booking->id.'&amount='.$booking->total_amount;
-        $newPayment = Payment::create($data);
-        $payment->history()->create($this->preparePaymentHistory($newPayment));
+        $payment->update(['status' => PaymentStatusConstant::REFUNDED]);
+        $historyData = $this->preparePaymentHistory($payment);
+        $historyData['status'] = PaymentStatusConstant::REFUNDED;
+        $payment->history()->create($historyData);
 
-        return $newPayment;
-
+        return $payment->refresh();
     }
 }

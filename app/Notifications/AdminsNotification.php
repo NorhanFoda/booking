@@ -2,22 +2,20 @@
 
 namespace App\Notifications;
 
+use App\Classes\AdminsNotificationContent;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class BookingRefundNotification extends Notification implements ShouldQueue
+class AdminsNotification extends Notification implements ShouldQueueAfterCommit
 {
     use Queueable;
 
     /**
      * Create a new notification instance.
      */
-    public function __construct(private array $content)
-    {
-        //
-    }
+    public function __construct(private AdminsNotificationContent $content) {}
 
     /**
      * Get the notification's delivery channels.
@@ -26,7 +24,7 @@ class BookingRefundNotification extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'database'];
     }
 
     /**
@@ -35,16 +33,11 @@ class BookingRefundNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $message = new MailMessage;
-        if (isset($content['subject'])) {
-            $message->line($content['subject']);
+        $message->subject($this->content->subject);
+        $message->line($this->content->message);
+        if (isset($this->content->attachments)) {
+            $message->attachMany($this->content->attachments);
         }
-        if (isset($content['action_text']) && isset($content['action_url'])) {
-            $message->action($content['action_text'], $content['action_url']);
-        }
-        if (isset($content['body'])) {
-            $message->line($content['body']);
-        }
-
         return $message;
     }
 
@@ -56,7 +49,9 @@ class BookingRefundNotification extends Notification implements ShouldQueue
     public function toArray(object $notifiable): array
     {
         return [
-            //
+            'subject' => $this->content->subject,
+            'message' => $this->content->message,
+            'attachments' => $this->content->attachments
         ];
     }
 }

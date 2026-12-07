@@ -53,4 +53,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return $this->hasMany(Booking::class);
     }
+
+    // ---------------------scopes
+    public function scopeOnlyAdmins($query)
+    {
+        return $query->whereHas('roles', function($q) {
+            $q->where('name', 'admin');
+        });
+    }
 }

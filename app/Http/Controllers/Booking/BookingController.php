@@ -20,15 +20,14 @@ class BookingController extends BaseApiController
      */
     public function __invoke(BookingRequest $request)
     {
-        $data = $request->validated();
         try {
+            $data = $request->validated();
             $booking = DB::transaction(function () use ($data) {
                 $event = Event::lockForUpdate()->findOrFail($data['event_id']);
                 if ($event->remaining_seats < $data['seats_count']) {
                     throw new InsuffecientSeatsCountException;
                 }
                 $booking = $this->bookingService->createBooking($event, $data);
-                $event->update(['remaining_seats' => $event->remaining_seats - $booking->seats_count]);
 
                 return $booking;
             });
@@ -38,7 +37,7 @@ class BookingController extends BaseApiController
                 code: Response::HTTP_CREATED,
                 data: ['booking' => $booking]
             );
-        } catch (BookingFailedException|InsuffecientSeatsCountException $e) {
+        } catch (BookingFailedException | InsuffecientSeatsCountException $e) {
             return $this->error(message: $e->getMessage(), code: Response::HTTP_UNPROCESSABLE_ENTITY);
         }
     }
