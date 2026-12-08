@@ -16,4 +16,4 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::post('pay', [PaymentController::class, 'pay']);
 });
 
-Route::get('confirm-payment', [PaymentController::class, 'confirmPayment']);
+Route::post('confirm-payment', [PaymentController::class, 'confirmPayment']);
