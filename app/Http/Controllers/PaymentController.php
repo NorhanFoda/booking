@@ -10,6 +10,7 @@ use App\Http\Requests\Booking\PaymentRequest;
 use App\Services\BookingService;
 use App\Services\PaymentService;
 use Exception;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class PaymentController extends BaseApiController
@@ -38,7 +39,7 @@ class PaymentController extends BaseApiController
             ConfirmedBookingException |
             CancelledBookingException $e
         ) {
-            return $this->error(message: $e->getMessage());
+            return $this->error(message: $e->getMessage(), code: Response::HTTP_CONFLICT);
         }
     }
 
