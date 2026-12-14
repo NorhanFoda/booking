@@ -1,0 +1,57 @@
+services:
+    app:
+        build: .
+        image: booking-app
+        env_file:
+            - .env.docker
+    nginx:
+        image: nginx:stable
+        ports:
+            - "8000:80"
+        volumes:
+            - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+            - ./public:/var/www/html/public:ro
+        depends_on:
+            - app
+    mysql:
+        image: mysql:8
+        ports:
+            - "3307:3306"
+        environment:
+            MYSQL_DATABASE: bookings
+            MYSQL_ROOT_PASSWORD: root
+        volumes:
+            - mysql_data:/var/lib/mysql
+    worker:
+        image: booking-app
+        command: php artisan queue:work
+        env_file:
+            - .env.docker
+        restart: unless-stopped
+    scheduler:
+        image: booking-app
+        command: php artisan schedule:work
+        env_file:
+            - .env.docker
+        restart: unless-stopped
+    test:
+        image: booking-app
+        command: php artisan test
+        env_file:
+            - .env.docker
+        environment:
+            APP_ENV: testing
+            DB_DATABASE: booking_test
+            APP_MAINTENANCE_DRIVER: file
+            BCRYPT_ROUNDS: 4
+            CACHE_STORE: array
+            MAIL_MAILER: array
+            QUEUE_CONNECTION: sync
+            SESSION_DRIVER: array
+            BROADCAST_CONNECTION: "null"
+        profiles:
+            - test
+        depends_on:
+            - mysql
+volumes:
+    mysql_data:
