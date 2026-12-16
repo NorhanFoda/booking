@@ -1,16 +1,20 @@
 services:
     app:
-        build: .
+        build: 
+            context: .
+            target: app
         image: booking-app
         env_file:
             - .env.docker
+        depends_on:
+            mysql:
+                condition: service_healthy
     nginx:
-        image: nginx:stable
+        build:
+            context: .
+            target: web
         ports:
             - "8000:80"
-        volumes:
-            - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-            - ./public:/var/www/html/public:ro
         depends_on:
             - app
     mysql:
@@ -22,18 +26,34 @@ services:
             MYSQL_ROOT_PASSWORD: root
         volumes:
             - mysql_data:/var/lib/mysql
+        healthcheck:
+            test:
+                [
+                    "CMD-SHELL",
+                    "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD",
+                ]
+            interval: 3s
+            timeout: 5s
+            retries: 10
+            start_period: 30s
     worker:
         image: booking-app
         command: php artisan queue:work
         env_file:
             - .env.docker
         restart: unless-stopped
+        depends_on:
+            mysql:
+                condition: service_healthy
     scheduler:
         image: booking-app
         command: php artisan schedule:work
         env_file:
             - .env.docker
         restart: unless-stopped
+        depends_on:
+            mysql:
+                condition: service_healthy
     test:
         image: booking-app
         command: php artisan test
@@ -52,6 +72,7 @@ services:
         profiles:
             - test
         depends_on:
-            - mysql
+            mysql:
+                condition: service_healthy
 volumes:
     mysql_data:
