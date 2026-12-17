@@ -9,6 +9,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__ . '/settings.php';
+Route::get('/ping', fn() => 'hello from docker');
 
 Route::get('problem-solving', function () {
     // $items = twoSum([2, 5, 1, 69, 11], 6);

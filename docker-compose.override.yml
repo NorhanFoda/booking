@@ -1,0 +1,21 @@
+services:
+  app:
+    volumes:
+      - .:/var/www/html
+      - vendor:/var/www/html/vendor
+  vite:
+    build:
+      context: .
+      target: frontend
+    command: npm run dev -- --host 0.0.0.0
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/var/www/html
+      - vendor:/var/www/html/vendor
+      - node_modules:/var/www/html/node_modules
+    environment:
+      VITE_USE_POLLING: "true"
+volumes:
+  vendor:
+  node_modules:
